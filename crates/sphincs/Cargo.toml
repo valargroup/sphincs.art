@@ -13,9 +13,16 @@ workspace = true
 keccak.workspace = true
 blake2s.workspace = true
 sha256.workspace = true
+sha2 = "=0.11.1"
+shake = "=0.1.0"
+hmac = "=0.13.0"
 
 [dev-dependencies]
 # The tests check the cost model's counts against the compressions the hashes actually compute.
 keccak = { workspace = true, features = ["count"] }
 blake2s = { workspace = true, features = ["count"] }
 sha256 = { workspace = true, features = ["count"] }
+
+[[bench]]
+name = "configurations"
+harness = false
