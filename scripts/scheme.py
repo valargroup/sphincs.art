@@ -192,9 +192,8 @@ class Costs:
                           + self.super_hash + (TOP_PATH - 1) * self.node)
         if fts is None:
             self.fts_sign, self.fts_verify, self.fts_nodes = self.forest_sign, coords * self.per_coord, coords * 2
-            # opening the forest walks again the chains of the 2 * coords WOTS keys it opens from their secrets, up to below
-            # the tops (as the Rust signer does)
-            self.fts_open = coords * SUBS * (CHAINS * STEPS - DIGIT_SUM) * self.step
+            # The signer captures opened values during the endpoint walk; no prefix is hashed twice.
+            self.fts_open = 0
         else:
             # FIPS 205's FORS: k trees hashed up to their roots, then T_k over the k roots, the 16-byte key
             k, a = fts
