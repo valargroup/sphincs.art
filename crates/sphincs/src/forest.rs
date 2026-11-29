@@ -12,8 +12,6 @@
 //! layer, tree and key pair, FIPS 205's split of the index), its type, the packed position below
 //! (`c + 8 s + 128 j + ...`) in the chain-address word, and a chain step in the hash-address word.
 
-use std::sync::OnceLock;
-
 use crate::*;
 
 pub const SUPERS: usize = 1 << TOP_HEIGHT;
@@ -47,16 +45,52 @@ pub const VALUES_PER_COORD: usize = SUBS * (CHILD_CHAINS + SUB_HEIGHT) + TOP_HEI
 /// Spread-out codewords are easier to forge once a key has signed twice, so the 32 most spread-out
 /// ones are left out and the 42 most concentrated ones appear twice.
 pub fn codeword_table() -> &'static [[u8; CHILD_CHAINS]; 256] {
-    static TABLE: OnceLock<[[u8; CHILD_CHAINS]; 256]> = OnceLock::new();
-    TABLE.get_or_init(|| {
-        // base-5 codes in increasing order, i.e. digit vectors in lexicographic order
-        let mut words: Vec<[u8; CHILD_CHAINS]> = (0..5usize.pow(CHILD_CHAINS as u32))
-            .map(|code| std::array::from_fn(|i| (code / 5usize.pow((CHILD_CHAINS - 1 - i) as u32) % 5) as u8))
-            .filter(|d: &[u8; CHILD_CHAINS]| d.iter().map(|&x| x as usize).sum::<usize>() == CODEWORD_SUM)
-            .collect();
-        words.sort_by_key(|d| std::cmp::Reverse(d.iter().map(|&x| (x as u32) * (x as u32)).sum::<u32>()));
-        std::array::from_fn(|t| words[t % 214])
-    })
+    static TABLE: [[u8; CHILD_CHAINS]; 256] = build_codeword_table();
+    &TABLE
+}
+
+// Build the same stable ordering at compile time, with no heap or runtime initialization.
+const fn build_codeword_table() -> [[u8; CHILD_CHAINS]; 256] {
+    let mut words = [[0; CHILD_CHAINS]; 246];
+    let mut scores = [0; 246];
+    let mut count = 0;
+    let mut code = 0;
+    while code < 5usize.pow(CHILD_CHAINS as u32) {
+        let mut digits = [0; CHILD_CHAINS];
+        let mut value = code;
+        let mut sum = 0;
+        let mut score = 0;
+        let mut i = CHILD_CHAINS;
+        while i > 0 {
+            i -= 1;
+            let digit = value % 5;
+            digits[i] = digit as u8;
+            value /= 5;
+            sum += digit;
+            score += digit * digit;
+        }
+        if sum == CODEWORD_SUM {
+            let mut position = count;
+            while position > 0 && scores[position - 1] < score {
+                words[position] = words[position - 1];
+                scores[position] = scores[position - 1];
+                position -= 1;
+            }
+            words[position] = digits;
+            scores[position] = score;
+            count += 1;
+        }
+        code += 1;
+    }
+    assert!(count == words.len());
+
+    let mut table = [[0; CHILD_CHAINS]; 256];
+    let mut i = 0;
+    while i < table.len() {
+        table[i] = words[i % 214];
+        i += 1;
+    }
+    table
 }
 
 /// `lut t`: the codeword of table entry `t`, the deficit of each of the 6 chains.
@@ -159,7 +193,7 @@ use crate::bounded::fold_opening;
 
 fn empty_opening() -> CoordOpening {
     CoordOpening {
-        sub: std::array::from_fn(|_| SubOpening {
+        sub: core::array::from_fn(|_| SubOpening {
             values: [[0; N]; CHILD_CHAINS],
             path: [[0; N]; SUB_HEIGHT],
         }),
@@ -242,7 +276,7 @@ impl Forest {
                             for (i, &start) in secrets.iter().enumerate() {
                                 starts[chain_index(c, s, j, a, i)] = start;
                             }
-                            let ends = std::array::from_fn(|i| {
+                            let ends = core::array::from_fn(|i| {
                                 forest_chain(pp, inst, c, s, j, a, i, 0, CHAIN_TOP, secrets[i])
                             });
                             child_leaf(pp, inst, c, s, j, a, &ends)
@@ -276,16 +310,16 @@ impl Forest {
             let mark = marks[c];
             let s = mark.super_child;
             CoordOpening {
-                sub: std::array::from_fn(|j| {
+                sub: core::array::from_fn(|j| {
                     let (a, word) = (mark.child[j], lut(mark.word[j]));
-                    let values = std::array::from_fn(|i| {
+                    let values = core::array::from_fn(|i| {
                         let start = self.starts[chain_index(c, s, j, a, i)];
                         forest_chain(pp, inst, c, s, j, a, i, 0, CHAIN_TOP - word[i] as usize, start)
                     });
                     let levels = &self.sub[sub_index(c, s, j)];
-                    SubOpening { values, path: std::array::from_fn(|level| levels[level][(a >> level) ^ 1]) }
+                    SubOpening { values, path: core::array::from_fn(|level| levels[level][(a >> level) ^ 1]) }
                 }),
-                top: std::array::from_fn(|level| self.top[c][level][(s >> level) ^ 1]),
+                top: core::array::from_fn(|level| self.top[c][level][(s >> level) ^ 1]),
             }
         })
         .collect()
@@ -315,9 +349,9 @@ pub fn forest_recover(pp: &Pp, inst: &OtsKey, marks: &[CoordMark], opening: &[Co
     (0..marks.len()).map(|c| {
         let (mark, open) = (marks[c], &opening[c]);
         let s = mark.super_child;
-        let tops: [[Digest; 2]; SUBS] = std::array::from_fn(|j| {
+        let tops: [[Digest; 2]; SUBS] = core::array::from_fn(|j| {
             let (a, word) = (mark.child[j], lut(mark.word[j]));
-            let ends = std::array::from_fn(|i| {
+            let ends = core::array::from_fn(|i| {
                 let deficit = word[i] as usize;
                 forest_chain(pp, inst, c, s, j, a, i, CHAIN_TOP - deficit, deficit, open.sub[j].values[i])
             });
@@ -353,10 +387,10 @@ mod tests {
             let pp = Pp::new(hash, [17; PUBLIC_PARAM_LEN]);
             let retained = Forest::new(&pp, &master, &inst, COORDS);
             for offset in [0u8, 71, 255] {
-                let marks: [CoordMark; COORDS] = std::array::from_fn(|c| CoordMark {
+                let marks: [CoordMark; COORDS] = core::array::from_fn(|c| CoordMark {
                     super_child: (c + usize::from(offset)) % SUPERS,
-                    child: std::array::from_fn(|j| (c + j + usize::from(offset)) % CHILDREN),
-                    word: std::array::from_fn(|j| offset.wrapping_add((2 * c + j) as u8)),
+                    child: core::array::from_fn(|j| (c + j + usize::from(offset)) % CHILDREN),
+                    word: core::array::from_fn(|j| offset.wrapping_add((2 * c + j) as u8)),
                 });
                 let before = compressions();
                 let expected_opening = retained.open(&pp, &inst, &marks);

@@ -10,11 +10,12 @@ description = "The leanSphincs candidate: a two-level WOTS forest under WOTS+C (
 workspace = true
 
 [features]
-default = []
+default = ["std"]
+std = []
 # Large public forest caches must be explicitly enabled and prepared by the caller.
 forest-precompute = []
 # Keep diagnostic thread-local accounting out of normal signing and key generation.
-hash-counts = []
+hash-counts = ["std"]
 
 [dependencies]
 keccak.workspace = true

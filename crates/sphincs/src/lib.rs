@@ -13,6 +13,11 @@
 //! with SHA-256 and BLAKE2s (its SHA2 instance) and after `P` inline with Keccak-256 (module `hash`).
 //! The hash module counts compressions in tests and with the `hash-counts` feature.
 
+#![cfg_attr(not(any(test, feature = "std")), no_std)]
+
+extern crate alloc;
+use alloc::{vec, vec::Vec};
+
 mod bounded;
 mod hash;
 pub use hash::*;

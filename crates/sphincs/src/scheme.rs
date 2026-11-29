@@ -59,33 +59,41 @@ impl Signature {
 
     pub fn to_bytes(&self) -> Vec<u8> {
         let mut out = Vec::with_capacity(self.encoded_len());
-        self.write_to(&mut out).expect("writing to a vector cannot fail");
+        self.try_for_each_part(|bytes| {
+            out.extend_from_slice(bytes);
+            Ok::<_, core::convert::Infallible>(())
+        }).unwrap();
         out
     }
 
     /// Writes the existing wire format to caller-owned storage without a second signature buffer.
+    #[cfg(any(test, feature = "std"))]
     pub fn write_to(&self, mut out: impl std::io::Write) -> std::io::Result<()> {
-        out.write_all(&self.randomizer)?;
+        self.try_for_each_part(|bytes| out.write_all(bytes))
+    }
+
+    fn try_for_each_part<E>(&self, mut part: impl FnMut(&[u8]) -> Result<(), E>) -> Result<(), E> {
+        part(&self.randomizer)?;
         for coord in &self.forest {
             for sub in &coord.sub {
                 for value in &sub.values {
-                    out.write_all(value)?;
+                    part(value)?;
                 }
                 for node in &sub.path {
-                    out.write_all(node)?;
+                    part(node)?;
                 }
             }
             for node in &coord.top {
-                out.write_all(node)?;
+                part(node)?;
             }
         }
         for layer in &self.layers {
-            out.write_all(&layer.counter.to_be_bytes())?;
+            part(&layer.counter.to_be_bytes())?;
             for value in &layer.wots {
-                out.write_all(value)?;
+                part(value)?;
             }
             for node in &layer.path {
-                out.write_all(node)?;
+                part(node)?;
             }
         }
         Ok(())
@@ -103,11 +111,11 @@ impl Signature {
         let randomizer = take(RANDOMIZER_LEN).try_into().unwrap();
         let forest: ForestOpening = (0..cfg.coords())
             .map(|_| CoordOpening {
-                sub: std::array::from_fn(|_| SubOpening {
-                    values: std::array::from_fn(|_| take(N).try_into().unwrap()),
-                    path: std::array::from_fn(|_| take(N).try_into().unwrap()),
+                sub: core::array::from_fn(|_| SubOpening {
+                    values: core::array::from_fn(|_| take(N).try_into().unwrap()),
+                    path: core::array::from_fn(|_| take(N).try_into().unwrap()),
                 }),
-                top: std::array::from_fn(|_| take(N).try_into().unwrap()),
+                top: core::array::from_fn(|_| take(N).try_into().unwrap()),
             })
             .collect();
         let layers = cfg
@@ -115,7 +123,7 @@ impl Signature {
             .iter()
             .map(|&height| LayerSignature {
                 counter: u32::from_be_bytes(take(COUNTER_LEN).try_into().unwrap()),
-                wots: std::array::from_fn(|_| take(N).try_into().unwrap()),
+                wots: core::array::from_fn(|_| take(N).try_into().unwrap()),
                 path: (0..height).map(|_| take(N).try_into().unwrap()).collect(),
             })
             .collect();
@@ -186,8 +194,8 @@ pub fn message_digest(pp: &Pp, h: usize, coords: usize, rho: &Randomizer, m: &Me
     let marks = (0..coords)
         .map(|c| CoordMark {
             super_child: digest_field(&d, supers + TOP_HEIGHT * c, TOP_HEIGHT),
-            child: std::array::from_fn(|j| digest_field(&d, children + SUB_HEIGHT * (SUBS * c + j), SUB_HEIGHT)),
-            word: std::array::from_fn(|j| d[SUBS * c + j]),
+            child: core::array::from_fn(|j| digest_field(&d, children + SUB_HEIGHT * (SUBS * c + j), SUB_HEIGHT)),
+            word: core::array::from_fn(|j| d[SUBS * c + j]),
         })
         .collect();
     (index_of_block(&d, h, coords), marks)
@@ -467,7 +475,7 @@ mod tests {
     use super::*;
 
     fn seed(x: u8) -> MasterSecret {
-        std::array::from_fn(|i| x.wrapping_mul(31).wrapping_add(i as u8))
+        core::array::from_fn(|i| x.wrapping_mul(31).wrapping_add(i as u8))
     }
 
     fn keccak(h: usize, b: usize) -> Config {
@@ -507,7 +515,7 @@ mod tests {
                 // the configured seed is one hash outside the cost model
                 assert_eq!(before.spent_besides(1), keygen_compressions(&cfg), "{cfg:?}");
                 for t in 0..2u8 {
-                    let m: Message = std::array::from_fn(|i| t ^ i as u8);
+                    let m: Message = core::array::from_fn(|i| t ^ i as u8);
                     let before = Counted::start();
                     let sig = sign(&sk, &m);
                     before.spent();
@@ -660,7 +668,7 @@ mod tests {
     fn tampered_signatures_are_rejected() {
         let cfg = keccak(24, 10);
         let (sk, pk) = key_gen(&cfg, &seed(9));
-        let m: Message = std::array::from_fn(|i| i as u8);
+        let m: Message = core::array::from_fn(|i| i as u8);
         let sig = sign(&sk, &m);
         assert_eq!(verify(&cfg, &pk, &m, &sig), Ok(()));
         let bytes = sig.to_bytes();
@@ -716,7 +724,7 @@ mod tests {
     /// unnoticed.
     #[test]
     fn known_answers() {
-        let m: Message = std::array::from_fn(|i| (7 * i) as u8);
+        let m: Message = core::array::from_fn(|i| (7 * i) as u8);
         let pinned = [
             (HashFn::Keccak256, "d2635fbfb9d5437fe355253ecb48ce0cf8cb460d2d31947d293052ec9043aa80",
              "4eadd73f56f8579456fcab5047d3e759d7fd1b9489188b3ca7e92f66f07d1459", 35006),
@@ -786,7 +794,7 @@ mod tests {
         let (sk, _) = key_gen(&keccak(24, 10), &seed(4));
         let pp = &sk.pp;
         for t in 0..4u8 {
-            let m: Message = std::array::from_fn(|i| t.wrapping_mul(17) ^ i as u8);
+            let m: Message = core::array::from_fn(|i| t.wrapping_mul(17) ^ i as u8);
             let walk = randomizer_walk(pp, &sk.master, &m);
             assert_eq!(walk.step[0] & 1, 1);
             let lands = |rho: &Randomizer| sk.top.contains(digest_index(pp, 24, COORDS, rho, &m));
@@ -908,7 +916,7 @@ mod tests {
     /// 16-byte root above. The only pad is SHA-256's 10 zero bytes after a key of 7 coordinates.
     #[test]
     fn encoding_absorbs_the_message_and_the_counter() {
-        let key: ForestKey = (0..COORDS).map(|c| std::array::from_fn(|half| [(2 * c + half) as u8; N])).collect();
+        let key: ForestKey = (0..COORDS).map(|c| core::array::from_fn(|half| [(2 * c + half) as u8; N])).collect();
         let pp = Pp::new(HashFn::Keccak256, [3u8; PUBLIC_PARAM_LEN]);
         let ots = OtsKey { layer: 0, tree: 0, leaf: 77 };
         let input = [&pp.bytes()[..], &adrs_c(&ots.tweak(WOTS_ENC)), &forest_key_bytes(&key), &5u32.to_be_bytes()].concat();

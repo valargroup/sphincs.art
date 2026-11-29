@@ -16,6 +16,8 @@ use sphincs::level192::prepare_forest;
 "#
 )]
 
+use alloc::{boxed::Box, vec, vec::Vec};
+
 mod address;
 mod forest;
 mod fors;
