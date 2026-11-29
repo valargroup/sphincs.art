@@ -53,7 +53,8 @@ pub struct Signature {
 impl Signature {
     /// Exact wire length, without allocating an encoding buffer.
     pub fn encoded_len(&self) -> usize {
-        RANDOMIZER_LEN + FOREST_SIZE + self.layers.iter().map(|layer| LAYER_SIZE + layer.path.len() * N).sum::<usize>()
+        RANDOMIZER_LEN + forest_size(self.forest.len())
+            + self.layers.iter().map(|layer| LAYER_SIZE + layer.path.len() * N).sum::<usize>()
     }
 
     pub fn to_bytes(&self) -> Vec<u8> {
