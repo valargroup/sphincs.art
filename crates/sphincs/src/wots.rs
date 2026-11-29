@@ -109,7 +109,7 @@ pub fn wots_sign(pp: &Pp, master: &MasterSecret, key: &OtsKey, message: &[u8]) -
 /// `Ots.leaf`: the leaf a claimed signature recovers, or `None` if the counter is not admissible.
 pub fn wots_recover(pp: &Pp, key: &OtsKey, message: &[u8], c: u32, signature: &[Digest; V]) -> Option<Digest> {
     let x = encode(pp, key, message, c)?;
-    let ends = std::array::from_fn(|i| {
+    let ends = core::array::from_fn(|i| {
         let start = x[i] as usize;
         chain(pp, key, i, start, CHAIN_LEN - 1 - start, signature[i])
     });

@@ -1,3 +1,5 @@
+#![cfg_attr(not(any(test, feature = "count")), no_std)]
+
 //! SHA-256 (FIPS 180-4).
 //!
 //! - The compression function over a 64-byte block.

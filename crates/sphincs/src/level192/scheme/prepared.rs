@@ -2,7 +2,8 @@
 use super::{SecretKey, SignError, Signature, sign_with_precomputed};
 use crate::level192::forest::{SUPERS, precompute_instance};
 use crate::level192::{COORDS, Digest, MAX_ENCODING_ATTEMPTS, N, Shape, TOP_HEIGHT, Variant};
-use std::fmt;
+use core::fmt;
+use alloc::vec::Vec;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ForestPrecomputeError {
@@ -33,7 +34,7 @@ impl fmt::Display for ForestPrecomputeError {
         }
     }
 }
-impl std::error::Error for ForestPrecomputeError {}
+impl core::error::Error for ForestPrecomputeError {}
 
 /// Owns public tree nodes and borrows the exact key that generated them.
 ///

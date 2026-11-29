@@ -74,6 +74,7 @@ pub(super) fn codeword(digest: &Digest) -> Option<[u8; V]> {
 }
 
 /// The least admissible encoding, returning failure if the finite counter space is exhausted.
+#[cfg_attr(not(feature = "std"), inline(never))]
 pub(super) fn wots_sign_limited(
     pp: &Pp,
     master: &MasterSecret,
@@ -100,7 +101,7 @@ pub(super) fn wots_recover(
     signature: &[Digest; V],
 ) -> Option<Digest> {
     let x = encode(pp, key, message, c)?;
-    let ends = std::array::from_fn(|i| {
+    let ends = core::array::from_fn(|i| {
         let start = x[i] as usize;
         chain(pp, key, i, start, CHAIN_LEN - 1 - start, signature[i])
     });

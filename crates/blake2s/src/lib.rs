@@ -1,3 +1,5 @@
+#![cfg_attr(not(any(test, feature = "count")), no_std)]
+
 //! BLAKE2s-256 (RFC 7693), unkeyed, with a 32-byte output.
 //!
 //! - The compression function `F` over a 64-byte block, with the byte counter and the final flag.
@@ -44,7 +46,7 @@ fn g(v: &mut [u32; 16], a: usize, b: usize, c: usize, d: usize, x: u32, y: u32) 
 pub fn compress(h: &mut [u32; 8], block: &[u8; BLOCK], t: u64, last: bool) {
     #[cfg(feature = "count")]
     COMPUTED.with(|c| c.set(c.get() + 1));
-    let m: [u32; 16] = std::array::from_fn(|i| u32::from_le_bytes(block[4 * i..4 * i + 4].try_into().unwrap()));
+    let m: [u32; 16] = core::array::from_fn(|i| u32::from_le_bytes(block[4 * i..4 * i + 4].try_into().unwrap()));
     let mut v = [0u32; 16];
     v[..8].copy_from_slice(h);
     v[8..].copy_from_slice(&IV);

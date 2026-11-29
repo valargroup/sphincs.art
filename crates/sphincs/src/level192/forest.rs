@@ -187,7 +187,7 @@ fn order_tops(bit: bool, current: Digest, sibling: Digest) -> [Digest; 2] {
 
 fn empty_opening() -> CoordOpening {
     CoordOpening {
-        sub: std::array::from_fn(|_| SubOpening {
+        sub: core::array::from_fn(|_| SubOpening {
             values: [[0; N]; CHILD_CHAINS],
             path: [[0; N]; SUB_HEIGHT],
         }),
@@ -244,6 +244,8 @@ pub(super) fn precompute_instance(
 }
 
 /// Builds one coordinate at a time, retaining only its selected opening and two top nodes.
+// Keep the embedded signer's largest temporaries in separate stack frames.
+#[cfg_attr(not(feature = "std"), inline(never))]
 pub(super) fn forest_sign(
     pp: &Pp,
     master: &MasterSecret,
@@ -350,12 +352,12 @@ pub(super) fn forest_recover(
     marks: &[CoordMark; COORDS],
     opening: &ForestOpening,
 ) -> ForestKey {
-    std::array::from_fn(|c| {
+    core::array::from_fn(|c| {
         let (mark, open) = (marks[c], &opening[c]);
         let s = mark.super_child;
-        let tops: [[Digest; 2]; SUBS] = std::array::from_fn(|j| {
+        let tops: [[Digest; 2]; SUBS] = core::array::from_fn(|j| {
             let (a, word) = (mark.child[j], lut(mark.word[j]));
-            let ends = std::array::from_fn(|i| {
+            let ends = core::array::from_fn(|i| {
                 let deficit = word[i] as usize;
                 forest_chain(
                     pp,
@@ -445,7 +447,7 @@ mod chain_tests {
                 for j in 0..SUBS {
                     let starts = child_secrets(&pp, &seed, idx, c, selected, j, mark.child[j]);
                     let digits = lut(word);
-                    let expected = std::array::from_fn(|i| {
+                    let expected = core::array::from_fn(|i| {
                         forest_chain(
                             &pp,
                             idx,

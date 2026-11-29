@@ -1,3 +1,5 @@
+#![cfg_attr(not(any(test, feature = "count")), no_std)]
+
 //! Keccak-256, the repo's one hash function: Ethereum's `keccak256`, the original Keccak padding (not FIPS 202's SHA3-256).
 //!
 //! - Keccak-f[1600]: every hash here is a chain of permutations, and costs are counted in permutations.
@@ -55,7 +57,7 @@ pub fn keccak_f(a: &mut [u64; 25]) {
     COMPUTED.with(|c| c.set(c.get() + 1));
     for rc in RC {
         // theta
-        let c: [u64; 5] = std::array::from_fn(|x| a[x] ^ a[x + 5] ^ a[x + 10] ^ a[x + 15] ^ a[x + 20]);
+        let c: [u64; 5] = core::array::from_fn(|x| a[x] ^ a[x + 5] ^ a[x + 10] ^ a[x + 15] ^ a[x + 20]);
         for x in 0..5 {
             let d = c[(x + 4) % 5] ^ c[(x + 1) % 5].rotate_left(1);
             for y in 0..5 {
@@ -71,7 +73,7 @@ pub fn keccak_f(a: &mut [u64; 25]) {
         }
         // chi
         for y in 0..5 {
-            let row: [u64; 5] = std::array::from_fn(|x| a[x + 5 * y]);
+            let row: [u64; 5] = core::array::from_fn(|x| a[x + 5 * y]);
             for x in 0..5 {
                 a[x + 5 * y] = row[x] ^ (!row[(x + 1) % 5] & row[(x + 2) % 5]);
             }

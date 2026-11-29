@@ -10,7 +10,7 @@ fn config(hash: HashFn, variant: Variant) -> Config {
 #[test]
 fn packed_encoding_matches_expanded_digits() {
     fn reference(digest: &Digest) -> Option<[u8; V]> {
-        let digits: [u8; V] = std::array::from_fn(|i| (digest[i / 4] >> (2 * (i % 4))) & 3);
+        let digits: [u8; V] = core::array::from_fn(|i| (digest[i / 4] >> (2 * (i % 4))) & 3);
         (digits
             .iter()
             .map(|&digit| usize::from(digit))
@@ -491,7 +491,7 @@ fn streamed_forest_openings_cover_every_branch() {
             .collect();
         let mut expected = None;
         for selected in 0..forest::SUPERS {
-            let marks = std::array::from_fn(|c| CoordMark {
+            let marks = core::array::from_fn(|c| CoordMark {
                 super_child: selected,
                 child: [
                     (c + selected) % forest::CHILDREN,

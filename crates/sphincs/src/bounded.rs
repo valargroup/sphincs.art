@@ -1,6 +1,8 @@
 //! Allocation-bounded traversal and packed encoding shared by both parameter families.
 //! Callers supply hash/address operations; this module does not define cryptographic transcripts.
 
+use alloc::{vec, vec::Vec};
+
 pub(crate) fn codeword<const N: usize, const V: usize>(
     digest: &[u8; N],
     target: usize,
@@ -22,7 +24,7 @@ pub(crate) fn codeword<const N: usize, const V: usize>(
     if sum != target as u32 {
         return None;
     }
-    Some(std::array::from_fn(|i| {
+    Some(core::array::from_fn(|i| {
         let digit = if most_significant_first { 3 - i % 4 } else { i % 4 };
         (digest[i / 4] >> (2 * digit)) & 3
     }))
@@ -213,7 +215,7 @@ mod tests {
             for pair in 0..=u16::MAX {
                 let mut digest = [0xaa; N];
                 digest[offset..offset + 2].copy_from_slice(&pair.to_le_bytes());
-                let mut digits: [u8; V] = std::array::from_fn(|i| (digest[i / 4] >> (2 * (i % 4))) & 3);
+                let mut digits: [u8; V] = core::array::from_fn(|i| (digest[i / 4] >> (2 * (i % 4))) & 3);
                 if most_significant_first {
                     for byte_digits in digits.chunks_exact_mut(4) {
                         byte_digits.reverse();

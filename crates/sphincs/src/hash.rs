@@ -446,7 +446,7 @@ mod tests {
         assert_eq!(adrs_c(&tw), [
             2, 0, 0, 0, 0, 0x0a, 0x0b, 0x0c, 0x0d, SUB_NODE, 0x89, 0xab, 0xcd, 0xef, 0, 0x12, 0x34, 0x56, 0, 0, 0, 5,
         ]);
-        let bytes: PublicParam = std::array::from_fn(|i| i as u8 + 1);
+        let bytes: PublicParam = core::array::from_fn(|i| i as u8 + 1);
         let payload = [9u8; N];
         for hash in HashFn::ALL {
             let pp = Pp::new(hash, bytes);
@@ -483,7 +483,7 @@ mod tests {
     /// one compression; the pad does not change the cost of the whole input.
     #[test]
     fn midstate_matches_one_pass() {
-        let bytes: PublicParam = std::array::from_fn(|i| 3 * i as u8);
+        let bytes: PublicParam = core::array::from_fn(|i| 3 * i as u8);
         let tw = tweak(MSG).word3(1);
         for hash in HashFn::ALL {
             let pp = Pp::new(hash, bytes);
