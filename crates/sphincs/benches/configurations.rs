@@ -147,7 +147,10 @@ fn main() {
                     }
                 }
             }
-            if selected(&families, "128") && selected(&variants, "forest") {
+            if selected(&families, "128")
+                && selected(&variants, "forest")
+                && (shape != legacy::Shape::Layered || h >= 24)
+            {
                 for hash in legacy::HashFn::ALL {
                     if !selected(&hashes, hash.name()) {
                         continue;

@@ -155,8 +155,9 @@ python3 scripts/benchmark192.py --output /absolute/path/outside/checkout/benchma
 The runner compiles before measurement, performs a warm-up and three independent
 batches, and records CPU, compiler, flags and source revision. It measures both
 new variants across both hashes and every height, layered and with kept height
-`max(12, h/2)`, alongside the original 128-bit forest. The original and new hashes
-use different implementations, so their ratios are not parameter-only speedups.
+`max(12, h/2)`, alongside the upstream 128-bit forest. The 128-bit comparison
+uses layered heights 24, 26, and 28. The hash implementations also differ, so
+the timing ratios reflect more than the parameter changes.
 Full-tree costs are modeled only. Raw samples and the summary stay outside Git;
 measurements belong in the PR discussion, separate from the calculator's counts.
 

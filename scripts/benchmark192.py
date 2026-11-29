@@ -115,6 +115,8 @@ def main(argv=None):
                     if variant in args.variants.split(","):
                         for h in map(int, args.heights.split(",")):
                             for shape in args.shapes.split(","):
+                                if family == "128" and shape == "layered" and h < 24:
+                                    continue
                                 for run in range(1, args.runs+1):
                                     expected.add((int(family), hash_name, variant, h, shape, run))
         actual = [tuple(r[k] for k in ("family", "hash", "variant", "h", "shape", "run")) for r in rows]
