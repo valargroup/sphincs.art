@@ -11,9 +11,9 @@
 //! `Th(P, ADRS, M)` is the hash of `P | ADRSc | M` truncated to `n = 16` bytes, after FIPS 205
 //! (SLH-DSA): FIPS 205's address in its 22-byte compressed form `ADRSc`, after a cached block of `P`
 //! with SHA-256 and BLAKE2s (its SHA2 instance) and after `P` inline with Keccak-256 (module `hash`).
-//! Every hash call goes through that module, which also counts compressions (thread-local) so tests
-//! can check the note's costs.
+//! The hash module counts compressions in tests and with the `hash-counts` feature.
 
+mod bounded;
 mod hash;
 pub use hash::*;
 mod wots;
@@ -22,6 +22,9 @@ mod forest;
 pub use forest::*;
 mod scheme;
 pub use scheme::*;
+
+/// Experimental Category 3-targeted configurations; no Lean or quantum security proof is claimed.
+pub mod level192;
 
 /// `n`: hash value and Merkle node length, in bytes.
 pub const N: usize = 16;

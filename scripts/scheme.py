@@ -192,9 +192,8 @@ class Costs:
                           + self.super_hash + (TOP_PATH - 1) * self.node)
         if fts is None:
             self.fts_sign, self.fts_verify, self.fts_nodes = self.forest_sign, coords * self.per_coord, coords * 2
-            # opening the forest walks again the chains of the 2 * coords WOTS keys it opens from their secrets, up to below
-            # the tops (as the Rust signer does)
-            self.fts_open = coords * SUBS * (CHAINS * STEPS - DIGIT_SUM) * self.step
+            # The signer captures opened values during the endpoint walk; no prefix is hashed twice.
+            self.fts_open = 0
         else:
             # FIPS 205's FORS: k trees hashed up to their roots, then T_k over the k roots, the 16-byte key
             k, a = fts
@@ -333,10 +332,15 @@ def main():
     ap.add_argument("--cache-kib", type=float, nargs="+", default=[16, 1024], help="signer cache sizes (KiB)")
     ap.add_argument("--table", action="store_true", help="one line per configuration: size, verification, lifetime")
     ap.add_argument("--json", action="store_true", help="every figure of the site, as JSON (site/data.json)")
+    ap.add_argument("--security", choices=("128", "192"), default="128", help="experimental 192-bit family or the original family")
     x = ap.parse_args()
     hashes = [H for H in HASHES if H.name in x.hash]
     chosen = [c for c in configurations() if c[0] in x.lt and (c[2] == "layered" or c[3] == c[1] or c[3] in x.pruned)]
 
+    if x.security == "192":
+        import level192
+        level192.main(["--json"] if x.json else [])
+        return
     if x.json:
         import json
         print(json.dumps(site_data(), indent=1))
@@ -461,6 +465,8 @@ def site_data():
     out["rates"] = DEVICES
     out["wallet"] = dict(prepared=THRESHOLD_PREPARED, stark_verify=STARK_VERIFY, stark_verify_s=STARK_VERIFY_SECONDS, host_rate=HOST_RATE, device_rate=DEVICE_RATE,
                          opened_avg=COORDS * SUBS * sum(nonzero) / len(nonzero), opened_max=COORDS * SUBS * max(nonzero))
+    import level192
+    out["level192"] = level192.site_data()
     return out
 
 
