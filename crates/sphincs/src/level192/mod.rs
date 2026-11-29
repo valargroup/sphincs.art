@@ -18,6 +18,9 @@ use sphincs::level192::prepare_forest;
 
 use alloc::{boxed::Box, vec, vec::Vec};
 
+#[cfg(all(feature = "ledger-thumb2-sha256", target_arch = "arm", target_endian = "little"))]
+mod thumb2;
+
 mod address;
 mod forest;
 mod fors;

@@ -16,6 +16,7 @@ std = []
 forest-precompute = []
 # Keep diagnostic thread-local accounting out of normal signing and key generation.
 hash-counts = ["std"]
+ledger-thumb2-sha256 = []
 
 [dependencies]
 keccak.workspace = true

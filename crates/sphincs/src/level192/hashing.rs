@@ -143,6 +143,8 @@ pub(crate) struct Pp {
     hash: HashFn,
     variant: Variant,
     bytes: PublicParam,
+    #[cfg(all(feature = "ledger-thumb2-sha256", target_arch = "arm", target_endian = "little"))]
+    sha256_round_constants: [u32; 65],
 }
 impl Pp {
     pub(crate) fn new(cfg: &Config, bytes: PublicParam) -> Self {
@@ -150,6 +152,8 @@ impl Pp {
             hash: cfg.hash,
             variant: cfg.variant,
             bytes,
+            #[cfg(all(feature = "ledger-thumb2-sha256", target_arch = "arm", target_endian = "little"))]
+            sha256_round_constants: thumb2::round_constants(),
         }
     }
     pub(crate) fn bytes(&self) -> PublicParam {
@@ -213,6 +217,10 @@ fn addressed_hash<const L: usize>(pp: &Pp, tw: &Tweak, payload: &[u8]) -> [u8; L
     count(cost(pp.hash, kind, PREFIX_LEN + payload.len(), L));
     let prefix = addressed_prefix(pp, tw);
     match (pp.hash, kind) {
+        #[cfg(all(feature = "ledger-thumb2-sha256", target_arch = "arm", target_endian = "little"))]
+        (HashFn::Sha2, Primitive::Small) if matches!(payload.len(), N | MASTER_SECRET_LEN) => {
+            thumb2::hash_short(&prefix, payload, &pp.sha256_round_constants)
+        }
         (HashFn::Sha2, Primitive::Small) => {
             let mut state = Sha256::new();
             ShaDigest::update(&mut state, prefix);
